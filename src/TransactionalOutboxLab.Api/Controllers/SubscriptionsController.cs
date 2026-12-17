@@ -108,7 +108,6 @@ public class SubscriptionsController : ControllerBase
         sellerWallet.Balance += subscription.Price;
         sellerWallet.UpdatedAt = now;
 
-        await _dbContext.SaveChangesAsync();
 
         var subscriptionPurchasedEvent = new SubscriptionPurchasedEvent
         {
@@ -133,6 +132,16 @@ public class SubscriptionsController : ControllerBase
         };
 
         await _eventPublisher.PublishAsync(subscriptionPurchasedEvent);
+
+        if (Environment.GetEnvironmentVariable("SIMULATE_CRASH_AFTER_EVENT_PUBLISH") == "true")
+        {
+            Environment.FailFast(
+                $"Simulated Producer crash after event publishing. " +
+                $"TransactionId: {transaction.Id}, " +
+                $"EventId: {subscriptionPurchasedEvent.EventId}");
+        }
+
+        await _dbContext.SaveChangesAsync();
 
         // 4. Return response
         var response = new PurchaseSubscriptionResponse

@@ -131,6 +131,9 @@ public class RabbitMqPublisher : IEventPublisher, IAsyncDisposable
             cancellationToken);
 
         var channel = await _connection.CreateChannelAsync(
+            new CreateChannelOptions(
+                publisherConfirmationsEnabled: true,
+                publisherConfirmationTrackingEnabled: true),
             cancellationToken: cancellationToken);
 
         try
