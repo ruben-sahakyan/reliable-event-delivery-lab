@@ -25,6 +25,8 @@ builder.Services.Configure<RabbitMqOptions>(
 
 builder.Services.AddSingleton<IEventPublisher, RabbitMqPublisher>();
 
+builder.Services.AddHostedService<MessageRelay>();
+
 var app = builder.Build();
 
 if (args.Contains("--seed"))

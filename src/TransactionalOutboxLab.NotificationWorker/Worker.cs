@@ -46,7 +46,9 @@ public class Worker : BackgroundService
             UserName = _options.UserName,
             Password = _options.Password,
 
-            AutomaticRecoveryEnabled = false
+            AutomaticRecoveryEnabled = true,
+            TopologyRecoveryEnabled = true,
+            NetworkRecoveryInterval = TimeSpan.FromSeconds(5)
         };
 
         await using var connection =
