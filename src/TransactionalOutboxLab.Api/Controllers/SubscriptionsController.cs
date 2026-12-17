@@ -110,6 +110,12 @@ public class SubscriptionsController : ControllerBase
 
         await _dbContext.SaveChangesAsync();
 
+        if (Environment.GetEnvironmentVariable("SIMULATE_CRASH_AFTER_DB_COMMIT") == "true")
+        {
+            Environment.FailFast(
+                $"Simulated Producer crash after database commit. TransactionId: {transaction.Id}");
+        }
+
         var subscriptionPurchasedEvent = new SubscriptionPurchasedEvent
         {
             EventId = Guid.NewGuid(),
