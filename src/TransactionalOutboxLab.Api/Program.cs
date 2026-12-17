@@ -25,7 +25,10 @@ builder.Services.Configure<RabbitMqOptions>(
 
 builder.Services.AddSingleton<IEventPublisher, RabbitMqPublisher>();
 
-builder.Services.AddHostedService<MessageRelay>();
+if (Environment.GetEnvironmentVariable("SIMULATE_CRASH_AFTER_DB_COMMIT") != "true")
+{
+    builder.Services.AddHostedService<MessageRelay>();
+}
 
 var app = builder.Build();
 
