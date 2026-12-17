@@ -4,7 +4,7 @@ using TransactionalOutboxLab.Api.DTOs.Subscriptions;
 using Microsoft.EntityFrameworkCore;
 using TransactionalOutboxLab.Api.Models;
 using TransactionalOutboxLab.Api.Events;
-using TransactionalOutboxLab.Api.Messaging;
+using System.Text.Json;
 
 namespace TransactionalOutboxLab.Api.Controllers;
 
@@ -14,14 +14,9 @@ public class SubscriptionsController : ControllerBase
 {
     private readonly AppDbContext _dbContext;
 
-    private readonly IEventPublisher _eventPublisher;
-
-    public SubscriptionsController(
-        AppDbContext dbContext,
-        IEventPublisher eventPublisher)
+    public SubscriptionsController(AppDbContext dbContext)
     {
         _dbContext = dbContext;
-        _eventPublisher = eventPublisher;
     }
 
     [HttpPost("{subscriptionId}/purchase")]
@@ -108,7 +103,6 @@ public class SubscriptionsController : ControllerBase
         sellerWallet.Balance += subscription.Price;
         sellerWallet.UpdatedAt = now;
 
-        await _dbContext.SaveChangesAsync();
 
         var subscriptionPurchasedEvent = new SubscriptionPurchasedEvent
         {
@@ -132,7 +126,22 @@ public class SubscriptionsController : ControllerBase
             }
         };
 
-        await _eventPublisher.PublishAsync(subscriptionPurchasedEvent);
+        var outboxMessage = new OutboxMessage
+        {
+            Id = subscriptionPurchasedEvent.EventId,
+            Type = subscriptionPurchasedEvent.EventType,
+            Payload = JsonSerializer.Serialize(
+                subscriptionPurchasedEvent,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+            Status = false,
+            AttemptCount = 0,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        _dbContext.OutboxMessages.Add(outboxMessage);
+
+        await _dbContext.SaveChangesAsync();
 
         // 4. Return response
         var response = new PurchaseSubscriptionResponse
